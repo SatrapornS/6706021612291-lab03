@@ -4,7 +4,17 @@
 //   - const items = loadItems();
 //   - ใส่ <EquipmentList items={items} />
 //   - แสดงบรรทัดสรุป "มีอุปกรณ์ 4 รายการ · ว่าง 2" นับที่ว่างด้วย listAvailable(items)
-//
+
+
+import { AddForm } from "./components/AddForm";
+import { EquipmentList } from "./components/EquipmentList";//
+import { loadItems, saveItems } from "./data/store";
+import { borrowItem, returnItem, removeItem, listAvailable, addItem } from "./domain/borrowRules";
+import { useDocumentTitle } from "./hooks/useDocumentTitle";
+import type { Equipment } from "./types";
+import { useState } from "react";
+
+
 // CP2 ยืม คืน ลบ
 //   - เปลี่ยน items เป็น useState<Equipment[]>(loadItems)
 //   - เขียน handleBorrow, handleReturn, handleRemove
@@ -23,12 +33,85 @@
 //   3. หลังเรียนช่วง F: ย้าย useEffect จากข้อ 1 ไปไว้ที่ src/hooks/useDocumentTitle.ts
 
 // ผู้ยืมของแอปนี้ ลบ // ข้างหน้าเมื่อเริ่ม CP2
-// const USER_ID = "ก้อง";
+const USER_ID = "ก้อง";
 
 export default function App() {
+  const [items, setItems] = useState<Equipment[]>(loadItems);
+  const [message, setMessage] = useState("");
+  const [open, setOpen] = useState(true);
+  const available = listAvailable(items).length;
+  
+  useDocumentTitle(`ว่าง ${available} ชิ้น`);
+  
+  function handleBorrow(id: number) {
+    try {
+          const info = borrowItem(items, id, USER_ID);
+          setItems(info);
+          saveItems(info);
+          setMessage("")
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "fail"
+      )
+    }
+  }
+
+  function handleReturn(id: number) {
+    try {
+          const info = returnItem(items, id);
+          setItems(info);
+          saveItems(info);
+          setMessage("")
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "fail"
+      )
+    }
+  }
+
+  function handleRemove(id: number) {
+    try {
+          const info = removeItem(items, id);
+          setItems(info);
+          saveItems(info);
+          setMessage("")
+    } catch (error) {
+        setMessage(
+          error instanceof Error ? error.message : "fail"
+      )
+    }
+  }
+
+  function handleAdd(name: string) {
+    try {
+          const itemAdd = addItem(items, name)
+          setItems(itemAdd);
+          saveItems(itemAdd);
+          setMessage("")
+          return true;
+    }  catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "fail"
+      )
+      return false;
+    }
+  }
+
   return (
     <main>
-      <h1>ระบบยืม-คืนอุปกรณ์</h1>
+      <button onClick={() => setOpen(!open)}>
+      {open ? "ซ่อนฟอร์ม" : "เปิดฟอร์ม"}
+      </button>
+      {open && <AddForm onAdd={handleAdd} />}
+      {message && <p role="alert">{message}</p>}
+      <p>มีอุปกรณ์ {items.length} รายการ · ว่าง {listAvailable(items).length}</p>
+      <EquipmentList
+        items={items}
+        onBorrow={handleBorrow}
+        onReturn={handleReturn}
+        onRemove={handleRemove}
+      />
     </main>
   );
 }
+
